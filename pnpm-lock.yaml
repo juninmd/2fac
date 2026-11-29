@@ -18,8 +18,8 @@ importers:
         specifier: ^3.2.2
         version: 3.2.2(react@19.3.1)
       '@juninmd/sonido':
-        specifier: ^2.5.0
-        version: 2.5.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^2.16.0
+        version: 2.16.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@types/bcrypt':
         specifier: ^6.0.0
         version: 6.0.0
@@ -952,9 +952,10 @@ packages:
     peerDependencies:
       tslib: '2'
 
-  '@juninmd/sonido@2.5.0':
-    resolution: {integrity: sha512-BDDPug2RiI+B5Q88lc0Y32phpWnnlixAdso3XydR9qGmONuUZG8a+OzKiqxyZwrgPnOMPY7m+Oi39WycO1xErg==}
+  '@juninmd/sonido@2.16.0':
+    resolution: {integrity: sha512-7V4f38yrBZw5s0+W3ipUMTRvPlK3D59dDDnjVKrp+RdN6/fGjqEqykbOkCrvdsbdmmCiUp3x9PIxgYc6Rsi4wA==}
     engines: {node: '>=20'}
+    hasBin: true
     peerDependencies:
       react: '>=18'
       react-dom: '>=18'
@@ -5621,7 +5622,7 @@ snapshots:
       '@jsonjoy.com/codegen': 17.67.0(tslib@2.9.1)
       tslib: 2.9.1
 
-  '@juninmd/sonido@2.5.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@juninmd/sonido@2.16.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
