@@ -293,10 +293,14 @@ const App: React.FC = () => {
     };
 
     const handleExport = async () => {
+        const password = prompt("Digite a senha mestra para exportar em texto puro:");
+        if (!password) return;
         try {
-            const result = await window.electron.export2FA();
+            const result = await window.electron.export2FA(password);
             if (result.success) {
                 toast({ title: 'Backup exportado', description: result.path, tone: 'success' });
+            } else if (result.error) {
+                toast({ title: 'Erro ao exportar', description: result.error, tone: 'danger' });
             }
         } catch (error) {
             console.error('Failed to export:', error);

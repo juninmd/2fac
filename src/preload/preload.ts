@@ -6,7 +6,7 @@ contextBridge.exposeInMainWorld('electron', {
     add2FAItem: (item: Omit<TwoFAItem, 'id'>) => ipcRenderer.invoke('add-2fa-item', item),
     remove2FAItem: (id: string) => ipcRenderer.invoke('remove-2fa-item', id),
     update2FAItem: (id: string, item: Partial<TwoFAItem>) => ipcRenderer.invoke('update-2fa-item', id, item),
-    export2FA: () => ipcRenderer.invoke('export-2fa'),
+    export2FA: (password: string) => ipcRenderer.invoke('export-2fa', password),
     export2FAEncrypted: (password: string) => ipcRenderer.invoke('export-2fa-encrypted', password),
     import2FA: () => ipcRenderer.invoke('import-2fa'),
     import2FAEncrypted: (password: string) => ipcRenderer.invoke('import-2fa-encrypted', password),

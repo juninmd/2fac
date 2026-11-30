@@ -85,12 +85,12 @@ describe('LockScreen', () => {
     render(<LockScreen onUnlock={mockOnUnlock} />);
     await waitFor(() => expect(screen.getByText('Configurar Senha Mestre')).toBeInTheDocument());
 
-    fireEvent.change(screen.getByPlaceholderText('Senha'), { target: { value: 'newpass' } });
-    fireEvent.change(screen.getByPlaceholderText('Confirmar Senha'), { target: { value: 'newpass' } });
+    fireEvent.change(screen.getByPlaceholderText('Senha'), { target: { value: 'correct horse battery' } });
+    fireEvent.change(screen.getByPlaceholderText('Confirmar Senha'), { target: { value: 'correct horse battery' } });
     fireEvent.click(screen.getByText('Criar Senha'));
 
     await waitFor(() => {
-        expect(mockSetMasterPassword).toHaveBeenCalledWith('newpass');
+        expect(mockSetMasterPassword).toHaveBeenCalledWith('correct horse battery');
         expect(mockOnUnlock).toHaveBeenCalled();
     });
   });
@@ -122,7 +122,7 @@ describe('LockScreen', () => {
     fireEvent.click(screen.getByText('Criar Senha'));
 
     await waitFor(() => {
-        expect(screen.getByText('A senha deve ter pelo menos 4 caracteres')).toBeInTheDocument();
+        expect(screen.getByText('A senha deve ter pelo menos 12 caracteres')).toBeInTheDocument();
         expect(mockSetMasterPassword).not.toHaveBeenCalled();
     });
   });
