@@ -131,11 +131,17 @@ const createWindow = (): void => {
 
     mainWindow.setContentProtection(true);
 
+    // The window carries the 2FA IPC bridge: never let it open or navigate to a remote page.
+    mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    mainWindow.webContents.on('will-navigate', (event, url) => {
+        if (!url.startsWith('file://')) event.preventDefault();
+    });
+
     mainWindow.webContents.session.webRequest.onHeadersReceived((details, callback) => {
         callback({
             responseHeaders: {
                 ...details.responseHeaders,
-                'Content-Security-Policy': ["default-src 'self' 'unsafe-inline' 'unsafe-eval' data:; script-src 'self' 'unsafe-eval' 'unsafe-inline'; connect-src 'self' https://api.github.com; img-src 'self' data:"]
+                'Content-Security-Policy': ["default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com; img-src 'self' data:"]
             }
         });
     });
@@ -258,7 +264,17 @@ ipcMain.handle('set-2fa-items', (_event, items: TwoFAItem[]) => {
     return true;
 });
 
-ipcMain.handle('export-2fa', async () => {
+ipcMain.handle('export-2fa', async (_event, password: string) => {
+    const savedData = store.get('masterPassword') as { hash: string; salt: string } | undefined;
+    if (!savedData || typeof password !== 'string' || password.length === 0) {
+        return { success: false, error: 'Senha mestra obrigatória para exportar em texto puro.' };
+    }
+    const isBcrypt = savedData.hash.startsWith('$2b$') || savedData.hash.startsWith('$2a$') || savedData.hash.startsWith('$2y$');
+    const valid = isBcrypt
+        ? await verifyPassword(password, savedData.hash)
+        : (await legacyHashPassword(password, savedData.salt)) === savedData.hash;
+    if (!valid) return { success: false, error: 'Senha mestra inválida.' };
+
     const items = getTwoFAItems(store);
     const result = await dialog.showSaveDialog(mainWindow!, {
         defaultPath: `2fa-backup-${Date.now()}.json`,
@@ -266,7 +282,8 @@ ipcMain.handle('export-2fa', async () => {
     });
 
     if (!result.canceled && result.filePath) {
-        await writeFile(result.filePath, JSON.stringify(items, null, 2), 'utf-8');
+        // Plaintext seeds: readable only by the owner.
+        await writeFile(result.filePath, JSON.stringify(items, null, 2), { encoding: 'utf-8', mode: 0o600 });
         return { success: true, path: result.filePath };
     }
     return { success: false };

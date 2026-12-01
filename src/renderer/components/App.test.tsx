@@ -387,6 +387,7 @@ describe('App', () => {
 
   it('handles failed export', async () => {      mockExport2FA.mockRejectedValue(new Error('Export failed'));
       const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+      const promptSpy = jest.spyOn(window, 'prompt').mockReturnValue('master-password');
 
       renderApp();
       fireEvent.click(screen.getByText('Unlock'));
@@ -400,6 +401,7 @@ describe('App', () => {
           expect(consoleSpy).toHaveBeenCalled();
       });
       consoleSpy.mockRestore();
+      promptSpy.mockRestore();
   });
 
   it('handles failed import', async () => {      mockImport2FA.mockRejectedValue(new Error('Import failed'));

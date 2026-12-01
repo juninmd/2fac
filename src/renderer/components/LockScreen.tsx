@@ -32,8 +32,8 @@ const LockScreen: React.FC<LockScreenProps> = ({ onUnlock }) => {
                 setError('As senhas não conferem');
                 return;
             }
-            if (password.length < 4) {
-                setError('A senha deve ter pelo menos 4 caracteres');
+            if (password.length < 12) {
+                setError('A senha deve ter pelo menos 12 caracteres');
                 return;
             }
             await window.electron.setMasterPassword(password);

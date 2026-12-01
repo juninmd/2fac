@@ -1,4 +1,4 @@
-export const MIN_MASTER_PASSWORD_LENGTH = 4;
+export const MIN_MASTER_PASSWORD_LENGTH = 12;
 // Upper bound keeps an arbitrary IPC payload from feeding a huge string to the KDF.
 const MAX_MASTER_PASSWORD_LENGTH = 1024;
 
