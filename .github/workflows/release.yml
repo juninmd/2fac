@@ -67,6 +67,7 @@ jobs:
             ~/.cache/electron
             ~/.cache/electron-builder
           key: electron-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: electron-${{ runner.os }}-
       - name: Cache Electron (macOS)
         if: runner.os == 'macOS'
         uses: actions/cache@v4
@@ -75,6 +76,7 @@ jobs:
             ~/Library/Caches/electron
             ~/Library/Caches/electron-builder
           key: electron-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: electron-${{ runner.os }}-
       - name: Cache Electron (Windows)
         if: runner.os == 'Windows'
         uses: actions/cache@v4
@@ -83,6 +85,7 @@ jobs:
             ~\AppData\Local\electron\Cache
             ~\AppData\Local\electron-builder\Cache
           key: electron-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: electron-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
       - name: Versão do app = tag
         shell: bash
