@@ -20,6 +20,7 @@ concurrency:
 jobs:
   version:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     outputs:
       release: ${{ steps.next.outputs.release }}
       tag: ${{ steps.next.outputs.tag }}
@@ -49,6 +50,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -88,6 +90,7 @@ jobs:
   publish:
     needs: [version, build]
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Publicar o release com notas geradas
         env:
