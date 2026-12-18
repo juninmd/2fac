@@ -126,4 +126,21 @@ describe('LockScreen', () => {
         expect(mockSetMasterPassword).not.toHaveBeenCalled();
     });
   });
+
+  it('does not unlock when the main process rejects the setup password', async () => {
+    mockHasMasterPassword.mockResolvedValue(false);
+    mockSetMasterPassword.mockResolvedValue(false);
+
+    render(<LockScreen onUnlock={mockOnUnlock} />);
+    await waitFor(() => expect(screen.getByText('Configurar Senha Mestre')).toBeInTheDocument());
+
+    fireEvent.change(screen.getByPlaceholderText('Senha'), { target: { value: 'correct horse battery' } });
+    fireEvent.change(screen.getByPlaceholderText('Confirmar Senha'), { target: { value: 'correct horse battery' } });
+    fireEvent.click(screen.getByText('Criar Senha'));
+
+    await waitFor(() => {
+        expect(screen.getByText('Não foi possível criar a senha.')).toBeInTheDocument();
+    });
+    expect(mockOnUnlock).not.toHaveBeenCalled();
+  });
 });

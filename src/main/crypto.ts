@@ -1,5 +1,4 @@
 import * as crypto from 'crypto';
-import { promisify } from 'util';
 import * as argon2 from 'argon2';
 import { EncryptedBackup } from './types';
 
@@ -35,6 +34,22 @@ export const hashPassword = async (password: string, _salt: string): Promise<str
 
 export const verifyPassword = async (password: string, hash: string): Promise<boolean> => {
     return bcrypt.compare(password, hash);
+};
+
+export interface StoredMasterPassword {
+    hash: string;
+    salt: string;
+}
+
+/** Accepts both bcrypt hashes and legacy sha256(argon2) hashes still stored by older installs. */
+export const verifyStoredMasterPassword = async (
+    password: string,
+    saved: StoredMasterPassword
+): Promise<boolean> => {
+    const isBcrypt = saved.hash.startsWith('$2b$') || saved.hash.startsWith('$2a$') || saved.hash.startsWith('$2y$');
+    return isBcrypt
+        ? verifyPassword(password, saved.hash)
+        : (await legacyHashPassword(password, saved.salt)) === saved.hash;
 };
 
 export const encryptDataWithKey = (data: string, key: Buffer): EncryptedBackup => {

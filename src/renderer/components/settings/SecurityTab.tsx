@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Button, Card, Switch, TextField } from '@juninmd/sonido';
 import type { SettingsTabProps } from '../Settings';
+import { MIN_MASTER_PASSWORD_LENGTH } from '../../../shared/passwordPolicy';
 
 const SecurityTab: React.FC<SettingsTabProps> = ({ settings, onChange }) => {
     const [currentPassword, setCurrentPassword] = useState('');
@@ -19,8 +20,8 @@ const SecurityTab: React.FC<SettingsTabProps> = ({ settings, onChange }) => {
             return;
         }
 
-        if (newPassword.length < 4) {
-            setPasswordError('A nova senha deve ter pelo menos 4 caracteres.');
+        if (newPassword.length < MIN_MASTER_PASSWORD_LENGTH) {
+            setPasswordError(`A nova senha deve ter pelo menos ${MIN_MASTER_PASSWORD_LENGTH} caracteres.`);
             return;
         }
 
@@ -31,7 +32,11 @@ const SecurityTab: React.FC<SettingsTabProps> = ({ settings, onChange }) => {
                 return;
             }
 
-            await window.electron.setMasterPassword(newPassword);
+            const changed = await window.electron.setMasterPassword(newPassword);
+            if (!changed) {
+                setPasswordError('Não foi possível alterar a senha.');
+                return;
+            }
             setPasswordMessage('Senha alterada com sucesso!');
             setCurrentPassword('');
             setNewPassword('');

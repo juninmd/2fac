@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Button, Spinner, TextField } from '@juninmd/sonido';
+import { MIN_MASTER_PASSWORD_LENGTH } from '../../shared/passwordPolicy';
 import './LockScreen.css';
 
 interface LockScreenProps {
@@ -32,11 +33,15 @@ const LockScreen: React.FC<LockScreenProps> = ({ onUnlock }) => {
                 setError('As senhas não conferem');
                 return;
             }
-            if (password.length < 12) {
-                setError('A senha deve ter pelo menos 12 caracteres');
+            if (password.length < MIN_MASTER_PASSWORD_LENGTH) {
+                setError(`A senha deve ter pelo menos ${MIN_MASTER_PASSWORD_LENGTH} caracteres`);
                 return;
             }
-            await window.electron.setMasterPassword(password);
+            const created = await window.electron.setMasterPassword(password);
+            if (!created) {
+                setError('Não foi possível criar a senha.');
+                return;
+            }
             onUnlock();
         } else if (await window.electron.checkMasterPassword(password)) {
             onUnlock();

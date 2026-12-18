@@ -7,7 +7,6 @@ import { dirname } from 'path';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-import Store from 'electron-store';
 import jsQR from 'jsqr';
 import {
     createStore,
@@ -20,9 +19,8 @@ import {
     setAppSettings,
     setSessionKey,
     rekeyVault,
-    getSessionKey,
 } from './store';
-import { hashPassword, encryptData, getArgonKey, verifyPassword, legacyHashPassword } from './crypto';
+import { hashPassword, encryptData, getArgonKey, verifyStoredMasterPassword } from './crypto';
 import * as crypto from 'crypto';
 import {
     importGoogleAuth,
@@ -36,10 +34,6 @@ import { isValidMasterPassword } from './masterPassword';
 import { TwoFAItem, AppSettings } from './types';
 
 const sleep = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
-
-const writeFileAsync = async (filePath: string, data: string): Promise<void> => {
-    await writeFile(filePath, data, 'utf-8');
-};
 
 const getErrorMessage = (error: unknown): string =>
     error instanceof Error ? error.message : String(error);
@@ -237,6 +231,8 @@ app.on('activate', () => {
 
 // IPC Handlers
 
+const unlockGuard = createUnlockGuard({ maxAttempts: 5, lockoutMs: 30_000 });
+
 ipcMain.handle('get-2fa-items', () => {
     return getTwoFAItems(store);
 });
@@ -264,16 +260,20 @@ ipcMain.handle('set-2fa-items', (_event, items: TwoFAItem[]) => {
     return true;
 });
 
-ipcMain.handle('export-2fa', async (_event, password: string) => {
+ipcMain.handle('export-2fa', async (_event, password: unknown) => {
+    if (unlockGuard.isLocked()) {
+        return { success: false, error: 'Muitas tentativas. Aguarde antes de tentar novamente.' };
+    }
     const savedData = store.get('masterPassword') as { hash: string; salt: string } | undefined;
-    if (!savedData || typeof password !== 'string' || password.length === 0) {
+    if (!savedData || typeof password !== 'string' || password.length === 0 || password.length > 1024) {
         return { success: false, error: 'Senha mestra obrigatória para exportar em texto puro.' };
     }
-    const isBcrypt = savedData.hash.startsWith('$2b$') || savedData.hash.startsWith('$2a$') || savedData.hash.startsWith('$2y$');
-    const valid = isBcrypt
-        ? await verifyPassword(password, savedData.hash)
-        : (await legacyHashPassword(password, savedData.salt)) === savedData.hash;
-    if (!valid) return { success: false, error: 'Senha mestra inválida.' };
+    const valid = await verifyStoredMasterPassword(password, savedData);
+    if (!valid) {
+        unlockGuard.recordFailure();
+        return { success: false, error: 'Senha mestra inválida.' };
+    }
+    unlockGuard.recordSuccess();
 
     const items = getTwoFAItems(store);
     const result = await dialog.showSaveDialog(mainWindow!, {
@@ -409,19 +409,14 @@ ipcMain.handle('set-master-password', async (_event, password: unknown) => {
     return true;
 });
 
-const unlockGuard = createUnlockGuard({ maxAttempts: 5, lockoutMs: 30_000 });
-
-ipcMain.handle('check-master-password', async (_event, password: string) => {
-    if (unlockGuard.isLocked()) {
+ipcMain.handle('check-master-password', async (_event, password: unknown) => {
+    if (unlockGuard.isLocked() || typeof password !== 'string' || password.length === 0 || password.length > 1024) {
         return false;
     }
     const savedData = store.get('masterPassword') as { hash: string; salt: string } | undefined;
     if (!savedData || !savedData.salt || !savedData.hash) return false;
 
-    const isBcrypt = savedData.hash.startsWith('$2b$') || savedData.hash.startsWith('$2a$') || savedData.hash.startsWith('$2y$');
-    const valid = isBcrypt
-        ? await verifyPassword(password, savedData.hash)
-        : (await legacyHashPassword(password, savedData.salt)) === savedData.hash;
+    const valid = await verifyStoredMasterPassword(password, savedData);
 
     if (valid) {
         unlockGuard.recordSuccess();
