@@ -143,8 +143,8 @@ describe('Settings', () => {
      fireEvent.click(screen.getByText('Segurança'));
 
      fireEvent.change(screen.getByPlaceholderText('Senha Atual'), { target: { value: 'oldpass' } });
-     fireEvent.change(screen.getByPlaceholderText('Nova Senha'), { target: { value: 'newpass' } });
-     fireEvent.change(screen.getByPlaceholderText('Confirmar Nova Senha'), { target: { value: 'newpass' } });
+     fireEvent.change(screen.getByPlaceholderText('Nova Senha'), { target: { value: 'newpass12345' } });
+     fireEvent.change(screen.getByPlaceholderText('Confirmar Nova Senha'), { target: { value: 'newpass12345' } });
 
      mockCheckMasterPassword.mockResolvedValue(true);
      mockSetMasterPassword.mockResolvedValue(true);
@@ -153,7 +153,7 @@ describe('Settings', () => {
 
      await waitFor(() => {
          expect(mockCheckMasterPassword).toHaveBeenCalledWith('oldpass');
-         expect(mockSetMasterPassword).toHaveBeenCalledWith('newpass');
+         expect(mockSetMasterPassword).toHaveBeenCalledWith('newpass12345');
          expect(screen.getByText('Senha alterada com sucesso!')).toBeInTheDocument();
      });
   });
@@ -231,20 +231,41 @@ describe('Settings', () => {
     });
   });
 
-  it('shows error when newPassword.length < 4', async () => {
+  it('shows error when newPassword.length < 12', async () => {
     render(<Settings {...defaultProps} />);
     await waitFor(() => expect(mockGetSettings).toHaveBeenCalled());
     fireEvent.click(screen.getByText('Segurança'));
 
     fireEvent.change(screen.getByPlaceholderText('Senha Atual'), { target: { value: 'oldpass' } });
-    fireEvent.change(screen.getByPlaceholderText('Nova Senha'), { target: { value: '123' } });
-    fireEvent.change(screen.getByPlaceholderText('Confirmar Nova Senha'), { target: { value: '123' } });
+    fireEvent.change(screen.getByPlaceholderText('Nova Senha'), { target: { value: '12345678' } });
+    fireEvent.change(screen.getByPlaceholderText('Confirmar Nova Senha'), { target: { value: '12345678' } });
 
     fireEvent.click(screen.getByText('Atualizar Senha'));
 
     await waitFor(() => {
-        expect(screen.getByText('A nova senha deve ter pelo menos 4 caracteres.')).toBeInTheDocument();
+        expect(screen.getByText('A nova senha deve ter pelo menos 12 caracteres.')).toBeInTheDocument();
     });
+    expect(mockCheckMasterPassword).not.toHaveBeenCalled();
+  });
+
+  it('shows error when setMasterPassword rejects the new password', async () => {
+    render(<Settings {...defaultProps} />);
+    await waitFor(() => expect(mockGetSettings).toHaveBeenCalled());
+    fireEvent.click(screen.getByText('Segurança'));
+
+    fireEvent.change(screen.getByPlaceholderText('Senha Atual'), { target: { value: 'oldpass' } });
+    fireEvent.change(screen.getByPlaceholderText('Nova Senha'), { target: { value: 'newpass12345' } });
+    fireEvent.change(screen.getByPlaceholderText('Confirmar Nova Senha'), { target: { value: 'newpass12345' } });
+
+    mockCheckMasterPassword.mockResolvedValue(true);
+    mockSetMasterPassword.mockResolvedValue(false);
+
+    fireEvent.click(screen.getByText('Atualizar Senha'));
+
+    await waitFor(() => {
+        expect(screen.getByText('Não foi possível alterar a senha.')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Senha alterada com sucesso!')).not.toBeInTheDocument();
   });
 
   it('shows error when checkMasterPassword returns false', async () => {
@@ -253,8 +274,8 @@ describe('Settings', () => {
     fireEvent.click(screen.getByText('Segurança'));
 
     fireEvent.change(screen.getByPlaceholderText('Senha Atual'), { target: { value: 'wrongpass' } });
-    fireEvent.change(screen.getByPlaceholderText('Nova Senha'), { target: { value: 'newpass' } });
-    fireEvent.change(screen.getByPlaceholderText('Confirmar Nova Senha'), { target: { value: 'newpass' } });
+    fireEvent.change(screen.getByPlaceholderText('Nova Senha'), { target: { value: 'newpass12345' } });
+    fireEvent.change(screen.getByPlaceholderText('Confirmar Nova Senha'), { target: { value: 'newpass12345' } });
 
     mockCheckMasterPassword.mockResolvedValue(false);
 
@@ -271,8 +292,8 @@ describe('Settings', () => {
     fireEvent.click(screen.getByText('Segurança'));
 
     fireEvent.change(screen.getByPlaceholderText('Senha Atual'), { target: { value: 'oldpass' } });
-    fireEvent.change(screen.getByPlaceholderText('Nova Senha'), { target: { value: 'newpass' } });
-    fireEvent.change(screen.getByPlaceholderText('Confirmar Nova Senha'), { target: { value: 'newpass' } });
+    fireEvent.change(screen.getByPlaceholderText('Nova Senha'), { target: { value: 'newpass12345' } });
+    fireEvent.change(screen.getByPlaceholderText('Confirmar Nova Senha'), { target: { value: 'newpass12345' } });
 
     mockCheckMasterPassword.mockRejectedValue(new Error('Crash'));
 

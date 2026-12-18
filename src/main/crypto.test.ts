@@ -1,4 +1,13 @@
-import { decryptData, decryptDataWithKey, encryptData, encryptDataWithKey, getArgonKey } from './crypto';
+import {
+    decryptData,
+    decryptDataWithKey,
+    encryptData,
+    encryptDataWithKey,
+    getArgonKey,
+    hashPassword,
+    legacyHashPassword,
+    verifyStoredMasterPassword,
+} from './crypto';
 
 describe('crypto', () => {
     it('derives the same key as before the Argon2id params were pinned (existing vaults stay readable)', async () => {
@@ -22,5 +31,16 @@ describe('crypto', () => {
     it('rejects a truncated tag on password-based backups', async () => {
         const backup = await encryptData('segredo', 'pw');
         await expect(decryptData({ ...backup, authTag: backup.authTag.slice(0, 8) }, 'pw')).rejects.toThrow();
+    });
+
+    it('verifies bcrypt and legacy master password hashes', async () => {
+        const bcryptHash = await hashPassword('correct horse battery', 'ignored');
+        expect(await verifyStoredMasterPassword('correct horse battery', { hash: bcryptHash, salt: '' })).toBe(true);
+        expect(await verifyStoredMasterPassword('wrong password', { hash: bcryptHash, salt: '' })).toBe(false);
+
+        const salt = 'ab'.repeat(32);
+        const legacyHash = await legacyHashPassword('legacy password', salt);
+        expect(await verifyStoredMasterPassword('legacy password', { hash: legacyHash, salt })).toBe(true);
+        expect(await verifyStoredMasterPassword('wrong password', { hash: legacyHash, salt })).toBe(false);
     });
 });

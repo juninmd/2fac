@@ -1,4 +1,4 @@
-import { renderHook, act } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import { useToken } from './useToken';
 import { TwoFAItem } from '../types';
 import * as OTPAuth from 'otpauth';

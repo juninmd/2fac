@@ -496,6 +496,20 @@ describe('App', () => {
         consoleSpy.mockRestore();
     });
 
+    it('ignores a null item returned for invalid input', async () => {
+        mockAdd2FAItem.mockResolvedValue(null);
+
+        renderApp();
+        fireEvent.click(screen.getByText('Unlock'));
+        await waitFor(() => expect(screen.getByTestId('item-list')).toBeInTheDocument());
+
+        fireEvent.click(screen.getByLabelText('Adicionar Conta'));
+        fireEvent.click(screen.getByText('Add'));
+
+        await waitFor(() => expect(mockAdd2FAItem).toHaveBeenCalled());
+        expect(screen.getByLabelText('2 contas')).toBeInTheDocument();
+    });
+
     it('handles encrypted export failure', async () => {
         window.prompt = jest.fn().mockReturnValue('password');        mockExport2FAEncrypted.mockResolvedValue({ success: false, error: 'Crypt Error' });
 

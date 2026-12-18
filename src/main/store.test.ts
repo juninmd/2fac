@@ -1,7 +1,7 @@
 /** @jest-environment node */
 import * as crypto from 'crypto';
 import type Store from 'electron-store';
-import { getSessionKey, getTwoFAItems, rekeyVault, setSessionKey, setTwoFAItems } from './store';
+import { getSessionKey, getTwoFAItems, removeTwoFAItem, rekeyVault, setSessionKey, setTwoFAItems } from './store';
 import type { TwoFAItem } from './types';
 
 // electron-store exige o binário do Electron; os testes usam um store em memória.
@@ -83,5 +83,19 @@ describe('rekeyVault (master password change)', () => {
 
         expect(() => rekeyVault(store, key())).toThrow();
         expect(store.get('encryptedVault')).toBe(before);
+    });
+});
+
+describe('removeTwoFAItem', () => {
+    afterEach(() => setSessionKey(null));
+
+    it('returns false and keeps the vault untouched when the id does not exist', () => {
+        const store = createFakeStore();
+        setTwoFAItems(store, [item]);
+
+        expect(removeTwoFAItem(store, 'missing')).toBe(false);
+        expect(getTwoFAItems(store)).toEqual([item]);
+        expect(removeTwoFAItem(store, item.id)).toBe(true);
+        expect(getTwoFAItems(store)).toEqual([]);
     });
 });

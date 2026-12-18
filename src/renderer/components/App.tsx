@@ -227,7 +227,8 @@ const App: React.FC = () => {
     const handleAddItem = async (item: Omit<TwoFAItem, 'id'>) => {
         try {
             const newItem = await window.electron.add2FAItem(item);
-            setItems([...items, newItem]);
+            if (!newItem) return;
+            setItems(prev => [...prev, newItem]);
         } catch (error) {
             console.error('Failed to add item:', error);
         }

@@ -102,6 +102,7 @@ export const addTwoFAItem = (store: Store, item: Omit<TwoFAItem, 'id'>): TwoFAIt
 export const removeTwoFAItem = (store: Store, id: string): boolean => {
     const items = getTwoFAItems(store);
     const filtered = items.filter(item => item.id !== id);
+    if (filtered.length === items.length) return false;
     setTwoFAItems(store, filtered);
     return true;
 };
