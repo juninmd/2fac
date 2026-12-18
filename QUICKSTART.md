@@ -1,188 +1,130 @@
-# 🚀 Quick Start Guide - 2FAC
+# 🚀 Quick Start — 2FAC
 
-## Iniciando o Desenvolvimento
+Guia curto para rodar, desenvolver e usar o **2FAC** (Electron + React, TOTP local).
 
-### 1️⃣ Instalação Inicial
+## 1. Pré-requisitos
+
+- Node.js 22+
+- pnpm 10 (versão fixada em `packageManager` no `package.json`)
+
+## 2. Instalação
+
 ```bash
-cd d:\Solutions\pessoal\2fac
-npm install
+git clone https://github.com/juninmd/2fac.git
+cd 2fac
+pnpm install --frozen-lockfile
 ```
 
-### 2️⃣ Modo Desenvolvimento
-Execute o comando para iniciar o servidor React dev (hot-reload) e Electron:
+## 3. Desenvolvimento
+
 ```bash
-npm run electron:dev
+pnpm run electron:dev
 ```
 
-A aplicação abrirá automaticamente e recarregará quando você fizer alterações no código.
+Esse comando compila o processo principal (`scripts/build-main.mjs`), sobe o
+webpack-dev-server em `http://localhost:3000` e abre o Electron apontando para ele.
 
-### 3️⃣ Build para Produção
+Comandos isolados:
+
 ```bash
-npm run build
-npm run electron:build
+pnpm run dev:main        # esbuild do main/preload em watch
+pnpm run dev:renderer    # webpack-dev-server (porta 3000)
+pnpm run build           # tsc --noEmit + build do main/preload + build do renderer
+pnpm run lint            # ESLint
+pnpm exec jest --ci      # testes unitários (Jest)
+pnpm run test:scripts    # testes do cálculo de versão do release
+pnpm start               # executa o app já buildado em dist/
 ```
 
-Isso criará um instalador Windows (.exe) em `dist/` com o nome `2FAC Setup 1.0.0.exe`
+## 4. Build de produção
 
-### 4️⃣ Executar App Built
 ```bash
-npm start
+pnpm run electron:build
 ```
 
-## Como Usar a Aplicação
+Gera os instaladores da sua plataforma via `electron-builder` em `release/`
+(Windows: NSIS/portable; macOS: DMG/zip; Linux: AppImage/deb). Nada é publicado
+por esse comando (`--publish never`).
 
-### Adicionar uma Conta 2FA
-1. Preencha o formulário no **painel esquerdo**
-2. **Nome da Conta**: ex: `seu_email@gmail.com`
-3. **Emissor**: ex: `Google`, `GitHub`, `Microsoft`
-4. **Chave Secreta**: Cole a chave base32 do serviço (geralmente fornecida como QR code ou texto)
-5. Configure opções avançadas se necessário (algoritmo, período, etc.)
-6. Clique em **"+ Adicionar Conta"**
+## 5. Primeiro uso
 
-### Usar o Código 2FA
-- O código de 6 dígitos aparece no **card** da conta
-- **Clique no código** para copiar para a área de transferência
-- O código é renovado automaticamente a cada 30 segundos
-- Uma **barra de progresso** mostra o tempo restante
+1. Na primeira abertura, crie a **senha mestra** (mínimo 12 caracteres). Ela
+   protege o cofre local cifrado com AES-256-GCM; no disco fica apenas o hash
+   bcrypt com salt.
+2. Adicione uma conta pelo botão **+** no topo (ou <kbd>Ctrl</kbd>+<kbd>N</kbd>):
+   - **Escanear QR da Tela** lê um QR `otpauth://` visível na tela;
+   - ou preencha conta, emissor e chave Base32 manualmente.
+3. O código TOTP é gerado a cada 30 s (algoritmos SHA1/SHA256/SHA512, 6–8
+   dígitos). Clique no código para copiar; códigos ficam mascarados por padrão
+   (`Configurações → Segurança → Ocultar códigos 2FA`).
+4. Use a barra para alternar entre **grade** e **lista + detalhe**; arraste para
+   reordenar (com a busca vazia).
 
-### Exportar Backup
-1. Clique em **"📥 Exportar Backup"** na barra superior
-2. Escolha local para salvar o arquivo `2fa-backup-[timestamp].json`
-3. Guarde este arquivo em segurança (ele contém suas chaves secretas!)
+### Atalhos
 
-### Importar de Arquivo JSON
-1. Clique em **"📤 Importar JSON"** na barra superior
-2. Selecione um arquivo JSON previamente exportado
-3. As contas serão adicionadas à sua lista
+| Atalho | Ação |
+|---|---|
+| <kbd>Ctrl</kbd>+<kbd>F</kbd> | Buscar conta |
+| <kbd>Ctrl</kbd>+<kbd>N</kbd> | Abrir/fechar painel de adicionar conta |
+| <kbd>Ctrl</kbd>+<kbd>,</kbd> | Abrir Configurações |
+| <kbd>Ctrl</kbd>+<kbd>L</kbd> | Bloquear o app |
+| <kbd>Esc</kbd> | Fechar painéis / limpar busca |
+| <kbd>↑</kbd>/<kbd>↓</kbd> | Navegar na lista (modo lista) |
 
-### Importar do Authy
-1. Exporte suas contas do Authy em formato JSON
-2. Clique em **"📱 Importar Authy"** na barra superior
-3. Selecione o arquivo JSON do Authy
-4. As contas serão automaticamente convertidas e importadas
+No macOS use <kbd>Cmd</kbd> no lugar de <kbd>Ctrl</kbd>.
 
-### Remover uma Conta
-1. Clique no **❌** (X vermelho) no canto superior direito do card
-2. Confirme a remoção no diálogo
+## 6. Importar e exportar
 
-## Estrutura de Dados
+Em **Configurações → Dados**:
 
-### Formato JSON (Export/Import)
-```json
-[
-  {
-    "id": "1234567890.5",
-    "account": "user@gmail.com",
-    "issuer": "Google",
-    "secret": "JBSWY3DPEBLW64TMMQ======",
-    "description": "Minha conta Google",
-    "algorithm": "SHA1",
-    "digits": 6,
-    "period": 30,
-    "encoding": "base32",
-    "type": "totp"
-  }
-]
-```
+- **Backup cifrado (recomendado):** exporta/restaura um `.enc` protegido pela
+  senha informada na hora (Argon2id + AES-256-GCM).
+- **JSON em texto puro:** exportar exige a senha mestra; o arquivo sai com
+  permissão restrita (`0600`). Importar aceita o backup do próprio 2FAC e ignora
+  segredos duplicados.
+- **Authy / URIs:** arquivo JSON do Authy ou lista de linhas `otpauth://` (ou
+  segredos Base32 soltos).
+- **Google Authenticator:** link `otpauth-migration://offline?data=...` em um
+  arquivo `.txt`.
 
-## Variáveis de Ambiente (Opcional)
+Também é possível abrir um link `otpauth://` pelo protocolo registrado do app.
 
-Se precisar, você pode criar um arquivo `.env` na raiz:
-```
-NODE_ENV=development
-ELECTRON_ENABLE_LOG=true
-```
+## 7. Configurações
 
-## Dicas de Desenvolvimento
+- **Geral:** tema claro/escuro, cor de destaque, minimizar para a bandeja ao
+  fechar, iniciar com o sistema.
+- **Segurança:** bloqueio automático por inatividade (minutos), desfocar ao
+  perder foco, ocultar códigos, trocar a senha mestra (recifra o cofre).
+- **Dados:** backups e importações acima.
+- **Dispositivos:** apenas este desktop (sem sincronização em nuvem).
+- **Sobre:** versão, contagem de contas e atualização automática.
 
-### Inspecionar Elemento
-- Pressione **F12** para abrir DevTools quando a app está em desenvolvimento
-- Use DevTools para debugar React e Electron
+Após 5 tentativas erradas seguidas de senha mestra, desbloqueio e exportação em
+texto puro ficam bloqueados por 30 segundos.
 
-### Limpar Cache
-Se encontrar problemas, limpe cache e node_modules:
-```bash
-rm -rf node_modules dist package-lock.json
-npm install
-npm run build
-```
+## 8. Onde ficam os dados
 
-### Compilação Apenas
-```bash
-npm run build:main      # Compila TypeScript do Electron main
-npm run build:renderer  # Compila React com Webpack
-npm run build           # Ambos
-```
+- Cofre e configurações no `electron-store` do usuário (diretório de dados do
+  app: ex. `~/.config/2fac` no Linux, `%APPDATA%/2fac` no Windows,
+  `~/Library/Application Support/2fac` no macOS).
+- Tokens ficam cifrados em `encryptedVault`; nunca são enviados para servidores.
+- A única chamada de rede é a checagem de atualizações no GitHub Releases
+  (`api.github.com`), ativa somente no app empacotado.
 
-## Compatibilidade
+## 9. Troubleshooting
 
-| Feature | Status |
-|---------|--------|
-| Windows 10/11 | ✅ Full |
-| macOS | ✅ Full (com Electron) |
-| Linux | ✅ Full (com Electron) |
-| TOTP (RFC 6238) | ✅ Full |
-| HOTP | ⏳ Suportado, não testado |
-| SHA1/SHA256/SHA512 | ✅ Full |
+- **Porta 3000 em uso:** encerre o processo que a ocupa (ex.:
+  `ss -ltnp 'sport = :3000'` no Linux, `netstat -ano | findstr :3000` no
+  Windows) ou altere `devServer.port` em `webpack.config.ts`.
+- **Erros após atualizar dependências:** remova `node_modules` e reinstale com
+  `pnpm install --frozen-lockfile`.
+- **App não abre após build:** rode `pnpm run build` antes de `pnpm start`.
+- **Backup não importa:** confira se é um JSON válido (backup em texto puro) ou
+  um `.enc` gerado pelo 2FAC com a senha correta.
 
-## Segurança
+## 10. Documentação
 
-⚠️ **Importante**:
-- Este é um gerenciador **LOCAL** - seus dados não saem do seu computador
-- Faça **backup regular** de seus arquivos 2FA
-- Não compartilhe seus arquivos JSON de backup
-- A aplicação não tem acesso à internet
-
-## Troubleshooting
-
-### "Module not found" errors
-```bash
-npm install
-npm run build
-```
-
-### App não inicia
-- Verifique que não há processo anterior: `tasklist | grep electron`
-- Mate o processo: `taskkill /IM electron.exe /F`
-- Recompile: `npm run build`
-
-### Porta 3000 em uso
-```bash
-# Windows - find process
-netstat -ano | findstr :3000
-taskkill /PID [PID] /F
-
-# Ou mudar porta em webpack.config.js
-```
-
-### Arquivo de backup corrompido
-Se não conseguir importar um JSON:
-1. Abra em editor de texto (Notepad++)
-2. Verifique se é um JSON válido: `[...]`
-3. Tente abrir em https://jsonlint.com/ para validar
-
-## Performance
-
-- Build: ~2-3 minutos (primeira vez), ~1 min (subsequent)
-- Startup: ~2-3 segundos
-- Memory: ~150-200MB (normal para Electron)
-- CPU: Mínimo quando idle
-
-## Próximos Passos
-
-1. **Testar** todas as funcionalidades
-2. **Adicionar** suas contas 2FA
-3. **Exportar** backup de segurança
-4. **Personalizar** conforme necessário
-
-## Suporte
-
-Para problemas ou sugestões:
-- Verifique o README.md principal
-- Revise os logs do DevTools (F12)
-- Consulte a documentação do Electron: https://www.electronjs.org/docs
-
----
-
-**Versão**: 1.0.0
-**Última atualização**: 2025-01-13
+- [`README.md`](README.md) — visão geral, stack e segurança.
+- [`docs/RELEASE.md`](docs/RELEASE.md) — release automático e auto-update.
+- [`SECURITY.md`](SECURITY.md) — política de segurança.
+- [`AGENTS.md`](AGENTS.md) — regras para contribuições e agentes.
